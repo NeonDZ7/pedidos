@@ -5,6 +5,7 @@ import java.util.List;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import br.com.encomendas.pedidos.model.Configuracao;
@@ -17,6 +18,7 @@ import br.com.encomendas.pedidos.repository.ProdutoRepository;
 import lombok.RequiredArgsConstructor;
 
 @Component
+@Order(1)
 @RequiredArgsConstructor
 public class DadosIniciais implements ApplicationRunner {
 
