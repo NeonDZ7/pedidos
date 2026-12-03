@@ -31,6 +31,10 @@ button {
   min-height: 100vh;
 }
 
+/* ======================================================
+   MENU LATERAL
+====================================================== */
+
 .sidebar {
   width: 250px;
   height: 100vh;
@@ -105,11 +109,14 @@ button {
   gap: 12px;
   padding: 0 12px;
   border: 0;
+  border-bottom: none;
   border-radius: 7px;
   background: transparent;
   color: #92929c;
   font-size: 13px;
   text-align: left;
+  text-decoration: none;
+  box-shadow: none;
   transition: 0.2s;
 }
 
@@ -122,6 +129,9 @@ button {
   background: #27272a;
   color: #fafafa;
   font-weight: 600;
+  text-decoration: none;
+  border: none;
+  box-shadow: none;
 }
 
 .sidebar-footer {
@@ -168,6 +178,10 @@ button {
   margin-left: auto;
   color: #71717a;
 }
+
+/* ======================================================
+   ÁREA PRINCIPAL E CABEÇALHO
+====================================================== */
 
 .main-content {
   min-height: 100vh;
@@ -243,6 +257,10 @@ button {
   padding: 40px 42px;
 }
 
+/* ======================================================
+   TÍTULOS E BOTÕES
+====================================================== */
+
 .page-heading {
   display: flex;
   align-items: center;
@@ -282,6 +300,10 @@ button {
 .primary-button:hover {
   background: #fff;
 }
+
+/* ======================================================
+   PAINEL
+====================================================== */
 
 .welcome-card {
   min-height: 190px;
@@ -369,6 +391,10 @@ button {
   font-size: 10px;
 }
 
+/* ======================================================
+   CARDS PROVISÓRIOS
+====================================================== */
+
 .placeholder-card {
   display: flex;
   align-items: center;
@@ -401,6 +427,178 @@ button {
   font-size: 11px;
   line-height: 1.6;
 }
+
+/* ======================================================
+   PÁGINA DE PEDIDOS
+====================================================== */
+
+.orders-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 22px;
+}
+
+.orders-search {
+  flex: 1;
+  height: 43px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #29292f;
+  border-radius: 7px;
+  background: #111114;
+  color: #85858f;
+}
+
+.orders-search input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #f4f4f5;
+  font: inherit;
+  font-size: 12px;
+}
+
+.orders-search input::placeholder {
+  color: #71717a;
+}
+
+.orders-toolbar select {
+  height: 43px;
+  padding: 0 12px;
+  border: 1px solid #29292f;
+  border-radius: 7px;
+  outline: none;
+  background: #111114;
+  color: #e5e7eb;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.orders-table-container {
+  overflow: hidden;
+  border: 1px solid #29292f;
+  border-radius: 9px;
+  background: #111114;
+}
+
+.orders-table-header {
+  padding: 20px;
+  border-bottom: 1px solid #29292f;
+}
+
+.orders-table-header h2 {
+  color: #f4f4f5;
+  font-size: 15px;
+}
+
+.orders-table-header p {
+  margin-top: 6px;
+  color: #85858f;
+  font-size: 11px;
+}
+
+.orders-table-scroll {
+  overflow-x: auto;
+}
+
+.orders-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.orders-table th {
+  padding: 15px 20px;
+  color: #85858f;
+  font-size: 11px;
+  font-weight: 600;
+  background: #151518;
+}
+
+.orders-table td {
+  padding: 17px 20px;
+  border-top: 1px solid #242428;
+  color: #c4c4cc;
+  font-size: 12px;
+}
+
+.orders-table tbody tr:hover {
+  background: #18181c;
+}
+
+.orders-table td strong {
+  color: #f4f4f5;
+  font-weight: 600;
+}
+
+.order-id {
+  color: #a1a1aa !important;
+  font-weight: 700;
+}
+
+.order-status {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 5px;
+  background: #27272a;
+  color: #d4d4d8;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.order-warning {
+  display: block;
+  margin-top: 6px;
+  color: #eabf76;
+  font-size: 10px;
+}
+
+.orders-message {
+  padding: 35px 20px;
+  border: 1px solid #29292f;
+  border-radius: 9px;
+  background: #111114;
+  color: #a1a1aa;
+  font-size: 13px;
+}
+
+.orders-error {
+  color: #fca5a5;
+}
+
+.orders-empty {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 35px 20px;
+  text-align: center;
+}
+
+.orders-empty svg {
+  margin-bottom: 13px;
+  color: #71717a;
+}
+
+.orders-empty h3 {
+  color: #f4f4f5;
+  font-size: 14px;
+}
+
+.orders-empty p {
+  margin-top: 7px;
+  color: #85858f;
+  font-size: 11px;
+}
+
+/* ======================================================
+   RESPONSIVIDADE
+====================================================== */
 
 @media (max-width: 1000px) {
   .stats-grid {
@@ -473,5 +671,14 @@ button {
 
   .page-content {
     padding: 25px 15px;
+  }
+
+  .orders-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .orders-toolbar select {
+    width: 100%;
   }
 }
