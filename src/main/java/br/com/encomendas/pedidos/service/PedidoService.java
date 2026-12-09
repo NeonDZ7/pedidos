@@ -1,3 +1,4 @@
+
 package br.com.encomendas.pedidos.service;
 
 import java.math.BigDecimal;
@@ -46,7 +47,11 @@ public class PedidoService {
         Funcionario funcionario = funcionarioService.buscarEntidade(funcionarioId);
         validarDataFutura(request.dataEntrega());
         validarEntrega(request.tipoEntrega(), request.endereco());
-        agendaService.exigirVagaNoDia(request.dataEntrega(), senhaProprietario);
+
+        // Somente pedidos que precisam ser entregues consomem vagas na agenda.
+        if (request.tipoEntrega() == TipoEntrega.ENTREGA) {
+            agendaService.exigirVagaNoDia(request.dataEntrega(), senhaProprietario);
+        }
 
         Pedido pedido = new Pedido();
         pedido.setNomeCliente(request.nomeCliente().trim());

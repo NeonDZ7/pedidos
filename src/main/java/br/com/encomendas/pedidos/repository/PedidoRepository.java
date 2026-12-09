@@ -1,4 +1,3 @@
-
 package br.com.encomendas.pedidos.repository;
 
 import java.time.LocalDate;
@@ -21,12 +20,6 @@ public interface PedidoRepository extends JpaRepository<Pedido, Long> {
     List<Pedido> findByStatusAndNomeClienteContainingIgnoreCase(StatusPedido status, String nome, Sort sort);
 
     List<Pedido> findByStatusNot(StatusPedido status);
-
-    long countByDataEntregaAndStatusNot(LocalDate dataEntrega, StatusPedido status);
-
-    List<Pedido> findByDataEntregaAndStatusNot(LocalDate dataEntrega, StatusPedido status);
-
-    List<Pedido> findByDataEntregaBetweenAndStatusNot(LocalDate inicio, LocalDate fim, StatusPedido status);
 
     // Busca somente entregas de um determinado dia, ignorando os pedidos cancelados.
     List<Pedido> findByDataEntregaAndTipoEntregaAndStatusNot(

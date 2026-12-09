@@ -1,26 +1,21 @@
+
 package br.com.encomendas.pedidos.service;
 
 import java.math.BigDecimal;
 import java.text.NumberFormat;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 public final class Formatacao {
 
-    private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
     private Formatacao() {
     }
 
-    public static String data(LocalDate data) {
-        return data == null ? "" : data.format(DATA);
-    }
-
+    // Formata valores monetários no padrão brasileiro (R$).
     public static String dinheiro(BigDecimal valor) {
         return NumberFormat.getCurrencyInstance(Locale.of("pt", "BR")).format(valor);
     }
 
+    // Retorna null quando o texto está vazio; caso contrário, remove espaços extras.
     public static String textoOuNulo(String texto) {
         if (texto == null || texto.isBlank()) {
             return null;
@@ -28,6 +23,7 @@ public final class Formatacao {
         return texto.trim();
     }
 
+    // Limita o tamanho do texto sem alterar valores que já estão dentro do limite.
     public static String cortar(String texto, int limite) {
         if (texto == null || texto.length() <= limite) {
             return texto;
