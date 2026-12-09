@@ -1,3 +1,4 @@
+
 package br.com.encomendas.pedidos.service;
 
 import java.time.LocalDate;
@@ -19,6 +20,7 @@ import br.com.encomendas.pedidos.model.Configuracao;
 import br.com.encomendas.pedidos.model.LimiteEntrega;
 import br.com.encomendas.pedidos.model.Pedido;
 import br.com.encomendas.pedidos.model.enums.StatusPedido;
+import br.com.encomendas.pedidos.model.enums.TipoEntrega;
 import br.com.encomendas.pedidos.repository.ConfiguracaoRepository;
 import br.com.encomendas.pedidos.repository.LimiteEntregaRepository;
 import br.com.encomendas.pedidos.repository.PedidoRepository;
@@ -122,11 +124,16 @@ public class AgendaService {
     }
 
     private CargaDoPeriodo carregarPeriodo(LocalDate inicio, LocalDate fim) {
+        // A capacidade diária considera apenas pedidos que precisam ser entregues.
         Map<LocalDate, Long> pedidosPorDia = pedidoRepository
-                .findByDataEntregaBetweenAndStatusNot(inicio, fim, StatusPedido.CANCELADO).stream()
+                .findByDataEntregaBetweenAndTipoEntregaAndStatusNot(
+                        inicio, fim, TipoEntrega.ENTREGA, StatusPedido.CANCELADO)
+                .stream()
                 .collect(Collectors.groupingBy(Pedido::getDataEntrega, Collectors.counting()));
+
         Map<LocalDate, Integer> limitesPorDia = limiteEntregaRepository.findByDiaBetween(inicio, fim).stream()
                 .collect(Collectors.toMap(LimiteEntrega::getDia, LimiteEntrega::getLimiteEntregas));
+
         return new CargaDoPeriodo(pedidosPorDia, limitesPorDia);
     }
 

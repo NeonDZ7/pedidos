@@ -1,3 +1,4 @@
+
 package br.com.encomendas.pedidos.service;
 
 import java.time.LocalDate;
@@ -14,6 +15,7 @@ import br.com.encomendas.pedidos.dto.PedidoResumoResponse;
 import br.com.encomendas.pedidos.model.Pedido;
 import br.com.encomendas.pedidos.model.enums.RespostaProducao;
 import br.com.encomendas.pedidos.model.enums.StatusPedido;
+import br.com.encomendas.pedidos.model.enums.TipoEntrega;
 import br.com.encomendas.pedidos.repository.AlteracaoRepository;
 import br.com.encomendas.pedidos.repository.PedidoRepository;
 import lombok.RequiredArgsConstructor;
@@ -56,8 +58,11 @@ public class PainelService {
                 .map(pedido -> PedidoResumoResponse.de(pedido, dias))
                 .toList();
 
+        // O indicador "Entregas de hoje" não deve incluir pedidos de retirada.
         List<PedidoResumoResponse> entregasDeHoje = pedidoRepository
-                .findByDataEntregaAndStatusNot(hoje, StatusPedido.CANCELADO).stream()
+                .findByDataEntregaAndTipoEntregaAndStatusNot(
+                        hoje, TipoEntrega.ENTREGA, StatusPedido.CANCELADO)
+                .stream()
                 .map(pedido -> PedidoResumoResponse.de(pedido, dias))
                 .toList();
 
