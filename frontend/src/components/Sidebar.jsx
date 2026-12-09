@@ -1,4 +1,3 @@
-
 import { NavLink } from "react-router-dom";
 import { Settings } from "lucide-react";
 
@@ -33,7 +32,7 @@ function Sidebar({ menuItems }) {
       </nav>
 
       <div className="sidebar-footer">
-        <div className="user-avatar">A</div>
+        <div className="user-avatar">RF</div>
 
         <div className="user-info">
           <strong>Roberto Ferreira</strong>

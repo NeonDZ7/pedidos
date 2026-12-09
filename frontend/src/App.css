@@ -3087,3 +3087,214 @@ button {
     max-width: none;
   }
 }
+
+
+/* ======================================================
+   PEDIDOS
+   Estilos específicos do cadastro e dos detalhes.
+====================================================== */
+
+/* Ajusta a largura do modal de cadastro. */
+.pedido-modal {
+  max-width: 650px;
+}
+
+/* Título das seções de endereço e produtos. */
+.pedido-endereco-titulo,
+.pedido-itens-titulo {
+  margin-top: 8px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #303036;
+  color: #f4f4f5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Cartão de cada produto adicionado ao pedido. */
+.pedido-item {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid #303036;
+  border-radius: 9px;
+  background: #101012;
+}
+
+/* Cabeçalho do cartão do produto. */
+.pedido-item-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: #e5e7eb;
+  font-size: 12px;
+}
+
+/* Botão utilizado para abrir os detalhes. */
+.pedido-botao-visualizar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* Modal de visualização do pedido. */
+.pedido-modal-detalhes {
+  max-width: 760px;
+}
+
+/* Conteúdo geral dos detalhes. */
+.pedido-detalhes-conteudo {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+/* Resumo com número e status do pedido. */
+.pedido-detalhes-resumo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 16px;
+  border: 1px solid #303036;
+  border-radius: 9px;
+  background: #101012;
+}
+
+.pedido-detalhes-legenda {
+  color: #85858f;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.pedido-detalhes-numero {
+  margin-top: 5px;
+  color: #f4f4f5;
+  font-size: 22px;
+}
+
+/* Seções de informações do pedido. */
+.pedido-detalhes-secao {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 17px;
+  border: 1px solid #303036;
+  border-radius: 9px;
+  background: #101012;
+}
+
+.pedido-detalhes-secao h3 {
+  margin-bottom: 3px;
+  color: #f4f4f5;
+  font-size: 13px;
+}
+
+/* Linhas com título e valor. */
+.pedido-detalhes-linha {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  color: #a1a1aa;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.pedido-detalhes-linha strong {
+  color: #e5e7eb;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Lista de produtos nos detalhes. */
+.pedido-detalhes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pedido-detalhes-produto {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #303036;
+  border-radius: 8px;
+  background: #151518;
+}
+
+.pedido-detalhes-produto > strong {
+  color: #f4f4f5;
+  font-size: 12px;
+}
+
+.pedido-detalhes-produto-info {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+/* Mensagem exibida quando não existem produtos. */
+.pedido-detalhes-vazio {
+  color: #85858f;
+  font-size: 11px;
+}
+
+/* Destaque para o saldo restante. */
+.pedido-detalhes-saldo {
+  margin-top: 5px;
+  padding-top: 12px;
+  border-top: 1px solid #303036;
+}
+
+.pedido-detalhes-saldo .pedido-detalhes-linha strong {
+  color: #fbbf24;
+  font-weight: 700;
+}
+
+/* Observações registradas no pedido. */
+.pedido-detalhes-observacoes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pedido-detalhes-observacoes span {
+  color: #a1a1aa;
+  font-size: 11px;
+}
+
+.pedido-detalhes-observacoes p {
+  color: #e5e7eb;
+  font-size: 11px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+/* Adaptação dos modais para telas menores. */
+@media (max-width: 600px) {
+  .pedido-modal,
+  .pedido-modal-detalhes {
+    max-width: 100%;
+    padding: 18px;
+  }
+
+  .pedido-detalhes-resumo {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pedido-detalhes-linha {
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .pedido-detalhes-linha strong {
+    text-align: left;
+  }
+}

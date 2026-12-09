@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import {
   ClipboardList,
@@ -17,11 +16,13 @@ import {
 import { buscarFuncionarios } from "../services/funcionarioService";
 import { buscarProdutos } from "../services/produtoService";
 
+// Formata datas para o padrão brasileiro sem alterar o valor original.
 function formatarData(data) {
   if (!data) return "Sem data";
   return new Date(`${data}T00:00:00`).toLocaleDateString("pt-BR");
 }
 
+// Converte valores numéricos para o formato de moeda brasileiro.
 function formatarMoeda(valor) {
   return Number(valor ?? 0).toLocaleString("pt-BR", {
     style: "currency",
@@ -29,6 +30,7 @@ function formatarMoeda(valor) {
   });
 }
 
+// Traduz os status internos do sistema para nomes mais fáceis de entender.
 function formatarStatus(status) {
   const nomes = {
     RECEBIDO: "Recebido",
@@ -43,6 +45,7 @@ function formatarStatus(status) {
   return nomes[status] || status;
 }
 
+// Retorna a data atual no formato exigido pelo campo HTML date.
 function dataAtual() {
   const hoje = new Date();
   const ano = hoje.getFullYear();
@@ -52,19 +55,15 @@ function dataAtual() {
   return `${ano}-${mes}-${dia}`;
 }
 
+// Aplica a máscara de telefone enquanto o usuário digita.
 function formatarTelefone(valor) {
   const numeros = valor.replace(/\D/g, "").slice(0, 11);
 
   if (numeros.length === 0) return "";
-
-  if (numeros.length <= 2) {
-    return `(${numeros}`;
-  }
-
+  if (numeros.length <= 2) return `(${numeros}`;
   if (numeros.length <= 3) {
     return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
   }
-
   if (numeros.length <= 7) {
     return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 3)} ${numeros.slice(3)}`;
   }
@@ -72,85 +71,56 @@ function formatarTelefone(valor) {
   return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 3)} ${numeros.slice(3, 7)}-${numeros.slice(7)}`;
 }
 
+// Aplica a máscara de CEP no campo de endereço.
 function formatarCep(valor) {
   const numeros = valor.replace(/\D/g, "").slice(0, 8);
 
-  if (numeros.length <= 5) {
-    return numeros;
-  }
+  if (numeros.length <= 5) return numeros;
 
   return `${numeros.slice(0, 5)}-${numeros.slice(5)}`;
 }
 
+// Componente reutilizado para organizar as seções dos detalhes do pedido.
 function SecaoDetalhes({ titulo, children }) {
   return (
-    <section
-      style={{
-        padding: "16px",
-        background: "#202027",
-        border: "1px solid #303036",
-        borderRadius: "10px",
-      }}
-    >
-      <h3
-        style={{
-          color: "#f4f4f5",
-          fontSize: "14px",
-          margin: "0 0 12px",
-        }}
-      >
-        {titulo}
-      </h3>
-
+    <section className="pedido-detalhes-secao">
+      <h3>{titulo}</h3>
       {children}
     </section>
   );
 }
 
+// Exibe uma informação com seu título e respectivo valor.
 function LinhaDetalhes({ titulo, valor }) {
   return (
-    <p
-      style={{
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "flex-start",
-        gap: "16px",
-        margin: "8px 0",
-        fontSize: "13px",
-        color: "#a1a1aa",
-      }}
-    >
+    <p className="pedido-detalhes-linha">
       <span>{titulo}</span>
-      <strong
-        style={{
-          color: "#f4f4f5",
-          fontWeight: 500,
-          textAlign: "right",
-        }}
-      >
-        {valor}
-      </strong>
+      <strong>{valor}</strong>
     </p>
   );
 }
 
 function Pedidos() {
+  // Dados da listagem e controles de carregamento e pesquisa.
   const [pedidos, setPedidos] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("");
 
+  // Dados e controles do formulário de cadastro.
   const [modalAberto, setModalAberto] = useState(false);
   const [funcionarios, setFuncionarios] = useState([]);
   const [produtos, setProdutos] = useState([]);
   const [salvando, setSalvando] = useState(false);
   const [erroFormulario, setErroFormulario] = useState("");
 
+  // Dados e controles da janela de detalhes.
   const [pedidoSelecionado, setPedidoSelecionado] = useState(null);
   const [carregandoDetalhes, setCarregandoDetalhes] = useState(false);
   const [erroDetalhes, setErroDetalhes] = useState("");
 
+  // Informações principais do cliente e da entrega.
   const [nomeCliente, setNomeCliente] = useState("");
   const [contatoCliente, setContatoCliente] = useState("");
   const [canalOrigem, setCanalOrigem] = useState("WHATSAPP");
@@ -158,6 +128,7 @@ function Pedidos() {
   const [tipoEntrega, setTipoEntrega] = useState("RETIRADA");
   const [funcionarioId, setFuncionarioId] = useState("");
 
+  // Campos utilizados quando o pedido será entregue em um endereço.
   const [cep, setCep] = useState("");
   const [rua, setRua] = useState("");
   const [numero, setNumero] = useState("");
@@ -167,10 +138,12 @@ function Pedidos() {
   const [uf, setUf] = useState("");
   const [observacoes, setObservacoes] = useState("");
 
+  // Cada pedido começa com um item para facilitar o preenchimento.
   const [itens, setItens] = useState([
     { produtoId: "", quantidade: 1, personalizacao: "" },
   ]);
 
+  // Busca os pedidos cadastrados no backend.
   async function carregarPedidos() {
     try {
       setCarregando(true);
@@ -185,10 +158,12 @@ function Pedidos() {
     }
   }
 
+  // Carrega a listagem assim que a página é aberta.
   useEffect(() => {
     carregarPedidos();
   }, []);
 
+  // Busca os dados completos de um pedido para exibir seus detalhes.
   async function visualizarPedido(id) {
     setPedidoSelecionado(null);
     setErroDetalhes("");
@@ -204,6 +179,7 @@ function Pedidos() {
     }
   }
 
+  // Abre o formulário e carrega funcionários e produtos ativos.
   async function abrirModal() {
     setErroFormulario("");
     setModalAberto(true);
@@ -223,6 +199,7 @@ function Pedidos() {
     }
   }
 
+  // Fecha o formulário somente quando não existe um cadastro em andamento.
   function fecharModal() {
     if (salvando) return;
 
@@ -230,6 +207,7 @@ function Pedidos() {
     setErroFormulario("");
   }
 
+  // Adiciona uma nova linha de produto ao pedido.
   function adicionarItem() {
     setItens([
       ...itens,
@@ -237,11 +215,14 @@ function Pedidos() {
     ]);
   }
 
+  // Remove um produto, mantendo pelo menos um item no formulário.
   function removerItem(indice) {
     if (itens.length === 1) return;
+
     setItens(itens.filter((_, index) => index !== indice));
   }
 
+  // Atualiza somente o campo alterado do item selecionado.
   function atualizarItem(indice, campo, valor) {
     setItens(
       itens.map((item, index) =>
@@ -250,6 +231,7 @@ function Pedidos() {
     );
   }
 
+  // Valida os campos, monta os dados e envia o novo pedido ao backend.
   async function cadastrarPedido(event) {
     event.preventDefault();
 
@@ -287,6 +269,7 @@ function Pedidos() {
       return;
     }
 
+    // Organiza os dados no formato esperado pelo endpoint de cadastro.
     const dados = {
       nomeCliente: nomeCliente.trim(),
       contatoCliente: contatoCliente.replace(/\D/g, ""),
@@ -319,6 +302,7 @@ function Pedidos() {
 
       await criarPedido(dados, funcionarioId);
 
+      // Limpa o formulário após o cadastro ser confirmado.
       setModalAberto(false);
       setNomeCliente("");
       setContatoCliente("");
@@ -336,6 +320,7 @@ function Pedidos() {
       setObservacoes("");
       setItens([{ produtoId: "", quantidade: 1, personalizacao: "" }]);
 
+      // Atualiza a tabela para mostrar o pedido recém-cadastrado.
       await carregarPedidos();
     } catch (error) {
       setErroFormulario(error.message);
@@ -344,6 +329,7 @@ function Pedidos() {
     }
   }
 
+  // Aplica os filtros de pesquisa por número, cliente e status.
   const pedidosFiltrados = pedidos.filter((pedido) => {
     const termo = busca.toLowerCase();
 
@@ -473,13 +459,8 @@ function Pedidos() {
                       <td>
                         <button
                           type="button"
-                          className="funcionarios-cancel"
+                          className="funcionarios-cancel pedido-botao-visualizar"
                           onClick={() => visualizarPedido(pedido.id)}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "6px",
-                          }}
                         >
                           <Eye size={16} />
                           Visualizar
@@ -494,18 +475,14 @@ function Pedidos() {
         </div>
       )}
 
+      {/* Janela de cadastro de um novo pedido. */}
       {modalAberto && (
         <div
           className="funcionarios-modal-overlay"
           onClick={fecharModal}
         >
           <div
-            className="funcionarios-modal"
-            style={{
-              maxWidth: "650px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
+            className="funcionarios-modal pedido-modal"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="funcionarios-modal-header">
@@ -587,7 +564,7 @@ function Pedidos() {
 
               {tipoEntrega === "ENTREGA" && (
                 <>
-                  <h3 style={{ color: "#f4f4f4", fontSize: "13px", marginTop: "8px" }}>
+                  <h3 className="pedido-endereco-titulo">
                     Endereço de entrega
                   </h3>
 
@@ -661,26 +638,12 @@ function Pedidos() {
                 </>
               )}
 
-              <h3 style={{ color: "#f4f4f4", fontSize: "13px", marginTop: "8px" }}>
-                Produtos do pedido
-              </h3>
+              <h3 className="pedido-itens-titulo">Produtos do pedido</h3>
 
               {itens.map((item, indice) => (
-                <div
-                  key={indice}
-                  style={{
-                    padding: "14px",
-                    border: "1px solid #303036",
-                    borderRadius: "8px",
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "12px",
-                  }}
-                >
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <strong style={{ color: "#d4d4d8", fontSize: "12px" }}>
-                      Item {indice + 1}
-                    </strong>
+                <div key={indice} className="pedido-item">
+                  <div className="pedido-item-cabecalho">
+                    <strong>Item {indice + 1}</strong>
 
                     <button
                       type="button"
@@ -803,6 +766,7 @@ function Pedidos() {
         </div>
       )}
 
+      {/* Janela com as informações completas do pedido selecionado. */}
       {(pedidoSelecionado || carregandoDetalhes || erroDetalhes) && (
         <div
           className="funcionarios-modal-overlay"
@@ -812,12 +776,7 @@ function Pedidos() {
           }}
         >
           <div
-            className="funcionarios-modal"
-            style={{
-              maxWidth: "700px",
-              maxHeight: "90vh",
-              overflowY: "auto",
-            }}
+            className="funcionarios-modal pedido-modal pedido-modal-detalhes"
             onClick={(event) => event.stopPropagation()}
           >
             <div className="funcionarios-modal-header">
@@ -853,24 +812,11 @@ function Pedidos() {
             )}
 
             {pedidoSelecionado && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    gap: "12px",
-                    padding: "14px 16px",
-                    background: "#202027",
-                    border: "1px solid #303036",
-                    borderRadius: "10px",
-                  }}
-                >
+              <div className="pedido-detalhes-conteudo">
+                <div className="pedido-detalhes-resumo">
                   <div>
-                    <span style={{ color: "#a1a1aa", fontSize: "12px" }}>
-                      PEDIDO
-                    </span>
-                    <h2 style={{ color: "#f4f4f5", fontSize: "22px", margin: "4px 0 0" }}>
+                    <span className="pedido-detalhes-legenda">PEDIDO</span>
+                    <h2 className="pedido-detalhes-numero">
                       #{pedidoSelecionado.id}
                     </h2>
                   </div>
@@ -904,7 +850,11 @@ function Pedidos() {
                   />
                   <LinhaDetalhes
                     titulo="Tipo"
-                    valor={pedidoSelecionado.tipoEntrega === "ENTREGA" ? "Entrega" : "Retirada"}
+                    valor={
+                      pedidoSelecionado.tipoEntrega === "ENTREGA"
+                        ? "Entrega"
+                        : "Retirada"
+                    }
                   />
 
                   {pedidoSelecionado.tipoEntrega === "ENTREGA" && (
@@ -923,7 +873,9 @@ function Pedidos() {
                             pedidoSelecionado.endereco?.bairro,
                             pedidoSelecionado.endereco?.cidade,
                             pedidoSelecionado.endereco?.uf,
-                          ].filter(Boolean).join(", ") || "Não informado"
+                          ]
+                            .filter(Boolean)
+                            .join(", ") || "Não informado"
                         }
                       />
                     </>
@@ -932,22 +884,12 @@ function Pedidos() {
 
                 <SecaoDetalhes titulo="Produtos">
                   {pedidoSelecionado.itens?.length ? (
-                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                    <div className="pedido-detalhes-lista">
                       {pedidoSelecionado.itens.map((item) => (
-                        <div
-                          key={item.id}
-                          style={{
-                            padding: "12px",
-                            background: "#18181e",
-                            border: "1px solid #303036",
-                            borderRadius: "8px",
-                          }}
-                        >
-                          <strong style={{ color: "#f4f4f5", fontSize: "14px" }}>
-                            {item.produtoNome}
-                          </strong>
+                        <div key={item.id} className="pedido-detalhes-produto">
+                          <strong>{item.produtoNome}</strong>
 
-                          <div style={{ marginTop: "8px" }}>
+                          <div className="pedido-detalhes-produto-info">
                             <LinhaDetalhes
                               titulo="Quantidade"
                               valor={item.quantidade}
@@ -969,7 +911,7 @@ function Pedidos() {
                       ))}
                     </div>
                   ) : (
-                    <p style={{ color: "#a1a1aa", fontSize: "13px" }}>
+                    <p className="pedido-detalhes-vazio">
                       Nenhum produto informado.
                     </p>
                   )}
@@ -985,14 +927,7 @@ function Pedidos() {
                     valor={formatarMoeda(pedidoSelecionado.totalPago)}
                   />
 
-                  <div
-                    style={{
-                      marginTop: "12px",
-                      padding: "12px",
-                      background: "#18181e",
-                      borderRadius: "8px",
-                    }}
-                  >
+                  <div className="pedido-detalhes-saldo">
                     <LinhaDetalhes
                       titulo="Saldo restante"
                       valor={formatarMoeda(pedidoSelecionado.saldo)}
@@ -1006,18 +941,9 @@ function Pedidos() {
                     valor={pedidoSelecionado.registradoPor || "Não informado"}
                   />
 
-                  <div style={{ marginTop: "12px" }}>
-                    <span style={{ color: "#a1a1aa", fontSize: "12px" }}>
-                      Observações
-                    </span>
-                    <p
-                      style={{
-                        color: "#f4f4f5",
-                        fontSize: "13px",
-                        margin: "6px 0 0",
-                        lineHeight: 1.5,
-                      }}
-                    >
+                  <div className="pedido-detalhes-observacoes">
+                    <span>Observações</span>
+                    <p>
                       {pedidoSelecionado.observacoes || "Nenhuma observação."}
                     </p>
                   </div>

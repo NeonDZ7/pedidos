@@ -1,4 +1,3 @@
-
 function Header({ paginaAtual }) {
   return (
     <header className="topbar">

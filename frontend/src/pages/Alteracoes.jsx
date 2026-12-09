@@ -1,13 +1,4 @@
 import { useEffect, useState } from "react";
-import {
-  ArrowRight,
-  Check,
-  Clock,
-  RefreshCw,
-  X,
-  AlertCircle,
-  ClipboardList,
-} from "lucide-react";
 
 import {
   buscarAlteracoesPendentes,
@@ -27,6 +18,15 @@ function formatarData(data) {
     minute: "2-digit",
   });
 }
+
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  RefreshCw,
+  X,
+  AlertCircle,
+} from "lucide-react";
 
 function Alteracoes() {
   const [alteracoes, setAlteracoes] = useState([]);

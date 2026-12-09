@@ -1,13 +1,17 @@
+
 import { useEffect, useState } from "react";
-import { buscarPainel } from "../services/painelService";
 import { CalendarDays, ClipboardList } from "lucide-react";
 
+import { buscarPainel } from "../services/painelService";
+
+// Formata datas para o padrão brasileiro.
 function formatarData(data) {
   if (!data) return "Sem data";
 
   return new Date(`${data}T00:00:00`).toLocaleDateString("pt-BR");
 }
 
+// Converte valores numéricos para o formato de moeda brasileiro.
 function formatarMoeda(valor) {
   return Number(valor ?? 0).toLocaleString("pt-BR", {
     style: "currency",
@@ -15,6 +19,7 @@ function formatarMoeda(valor) {
   });
 }
 
+// Traduz os status internos para nomes mais fáceis de entender.
 function formatarStatus(status) {
   const nomes = {
     RECEBIDO: "Recebido",
@@ -34,6 +39,7 @@ function Painel() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
+  // Busca os dados do painel assim que a página é aberta.
   useEffect(() => {
     async function carregarPainel() {
       try {
@@ -57,10 +63,11 @@ function Painel() {
           <h1>Painel</h1>
           <p>Acompanhe a situação dos pedidos e da produção.</p>
         </div>
-
       </div>
 
-      {carregando && <p>Carregando dados do painel...</p>}
+      {carregando && (
+        <p className="panel-loading">Carregando dados do painel...</p>
+      )}
 
       {erro && (
         <div className="placeholder-card">

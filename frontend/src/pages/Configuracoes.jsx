@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   Settings,
@@ -14,16 +15,20 @@ import {
 } from "../services/configuracaoService";
 
 function Configuracoes() {
+  // Armazena os valores das configurações do sistema.
   const [limitePadrao, setLimitePadrao] = useState("10");
   const [diasParaRisco, setDiasParaRisco] = useState("2");
   const [senha, setSenha] = useState("");
 
+  // Controla os estados de carregamento e salvamento.
   const [carregando, setCarregando] = useState(true);
   const [salvando, setSalvando] = useState(false);
 
+  // Armazena mensagens exibidas ao usuário.
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
 
+  // Busca as configurações atuais no backend.
   async function carregarConfiguracao() {
     try {
       setCarregando(true);
@@ -40,10 +45,12 @@ function Configuracoes() {
     }
   }
 
+  // Carrega as configurações quando a página é aberta.
   useEffect(() => {
     carregarConfiguracao();
   }, []);
 
+  // Valida e envia as novas configurações para o backend.
   async function handleSalvar(event) {
     event.preventDefault();
 
@@ -53,16 +60,19 @@ function Configuracoes() {
     const limite = Number(limitePadrao);
     const dias = Number(diasParaRisco);
 
+    // O limite precisa ser um número inteiro maior que zero.
     if (!Number.isInteger(limite) || limite < 1) {
       setErro("O limite padrão deve ser de pelo menos 1 entrega.");
       return;
     }
 
+    // A quantidade de dias não pode ser negativa.
     if (!Number.isInteger(dias) || dias < 0) {
       setErro("A quantidade de dias para risco não pode ser negativa.");
       return;
     }
 
+    // Exige a senha do proprietário para autorizar a alteração.
     if (!senha.trim()) {
       setErro("Digite a senha do proprietário para salvar.");
       return;
@@ -79,6 +89,7 @@ function Configuracoes() {
         senha
       );
 
+      // Atualiza os campos com os valores confirmados pelo backend.
       setLimitePadrao(
         String(dadosAtualizados.limitePadraoEntregasPorDia)
       );
@@ -96,6 +107,7 @@ function Configuracoes() {
     }
   }
 
+  // Recupera os valores salvos e limpa as mensagens da tela.
   function restaurarValores() {
     carregarConfiguracao();
     setSenha("");
@@ -103,6 +115,7 @@ function Configuracoes() {
     setSucesso("");
   }
 
+  // Exibe uma mensagem enquanto as configurações são carregadas.
   if (carregando) {
     return (
       <div className="config-message">
@@ -269,7 +282,7 @@ function Configuracoes() {
             type="button"
             className="config-reset-button"
             onClick={restaurarValores}
-            disabled={salvando}
+            disabled={carregando || salvando}
           >
             <RotateCcw size={15} />
             Recarregar valores
