@@ -52,6 +52,88 @@ function dataAtual() {
   return `${ano}-${mes}-${dia}`;
 }
 
+function formatarTelefone(valor) {
+  const numeros = valor.replace(/\D/g, "").slice(0, 11);
+
+  if (numeros.length === 0) return "";
+
+  if (numeros.length <= 2) {
+    return `(${numeros}`;
+  }
+
+  if (numeros.length <= 3) {
+    return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+  }
+
+  if (numeros.length <= 7) {
+    return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 3)} ${numeros.slice(3)}`;
+  }
+
+  return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 3)} ${numeros.slice(3, 7)}-${numeros.slice(7)}`;
+}
+
+function formatarCep(valor) {
+  const numeros = valor.replace(/\D/g, "").slice(0, 8);
+
+  if (numeros.length <= 5) {
+    return numeros;
+  }
+
+  return `${numeros.slice(0, 5)}-${numeros.slice(5)}`;
+}
+
+function SecaoDetalhes({ titulo, children }) {
+  return (
+    <section
+      style={{
+        padding: "16px",
+        background: "#202027",
+        border: "1px solid #303036",
+        borderRadius: "10px",
+      }}
+    >
+      <h3
+        style={{
+          color: "#f4f4f5",
+          fontSize: "14px",
+          margin: "0 0 12px",
+        }}
+      >
+        {titulo}
+      </h3>
+
+      {children}
+    </section>
+  );
+}
+
+function LinhaDetalhes({ titulo, valor }) {
+  return (
+    <p
+      style={{
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "flex-start",
+        gap: "16px",
+        margin: "8px 0",
+        fontSize: "13px",
+        color: "#a1a1aa",
+      }}
+    >
+      <span>{titulo}</span>
+      <strong
+        style={{
+          color: "#f4f4f5",
+          fontWeight: 500,
+          textAlign: "right",
+        }}
+      >
+        {valor}
+      </strong>
+    </p>
+  );
+}
+
 function Pedidos() {
   const [pedidos, setPedidos] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -176,6 +258,11 @@ function Pedidos() {
       return;
     }
 
+    if (contatoCliente.replace(/\D/g, "").length !== 11) {
+      setErroFormulario("Informe um telefone com exatamente 11 números.");
+      return;
+    }
+
     if (itens.some((item) => !item.produtoId || item.quantidade < 1)) {
       setErroFormulario(
         "Selecione um produto e informe uma quantidade válida para cada item."
@@ -185,28 +272,31 @@ function Pedidos() {
 
     if (
       tipoEntrega === "ENTREGA" &&
-      (!rua.trim() ||
+      (!cep.trim() ||
+        cep.replace(/\D/g, "").length !== 8 ||
+        !rua.trim() ||
         !numero.trim() ||
+        !complemento.trim() ||
         !bairro.trim() ||
         !cidade.trim() ||
         !uf.trim())
     ) {
       setErroFormulario(
-        "Preencha os campos obrigatórios do endereço de entrega."
+        "Preencha todos os campos do endereço e informe um CEP válido com 8 números."
       );
       return;
     }
 
     const dados = {
       nomeCliente: nomeCliente.trim(),
-      contatoCliente: contatoCliente.trim(),
+      contatoCliente: contatoCliente.replace(/\D/g, ""),
       canalOrigem,
       dataEntrega,
       tipoEntrega,
       endereco:
         tipoEntrega === "ENTREGA"
           ? {
-              cep: cep.trim() || null,
+              cep: cep.replace(/\D/g, ""),
               rua: rua.trim(),
               numero: numero.trim(),
               complemento: complemento.trim(),
@@ -449,10 +539,14 @@ function Pedidos() {
               <div className="funcionarios-field">
                 <label>Contato do cliente</label>
                 <input
+                  type="text"
+                  inputMode="numeric"
                   value={contatoCliente}
-                  onChange={(e) => setContatoCliente(e.target.value)}
-                  maxLength={40}
-                  placeholder="Telefone ou outro contato"
+                  onChange={(e) =>
+                    setContatoCliente(formatarTelefone(e.target.value))
+                  }
+                  maxLength={16}
+                  placeholder="(00) 9 0000-0000"
                   required
                 />
               </div>
@@ -499,37 +593,70 @@ function Pedidos() {
 
                   <div className="funcionarios-field">
                     <label>CEP</label>
-                    <input value={cep} onChange={(e) => setCep(e.target.value)} maxLength={9} />
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={cep}
+                      onChange={(e) => setCep(formatarCep(e.target.value))}
+                      maxLength={9}
+                      placeholder="00000-000"
+                      required
+                    />
                   </div>
 
                   <div className="funcionarios-field">
                     <label>Rua</label>
-                    <input value={rua} onChange={(e) => setRua(e.target.value)} required />
+                    <input
+                      value={rua}
+                      onChange={(e) => setRua(e.target.value)}
+                      required
+                    />
                   </div>
 
                   <div className="funcionarios-field">
                     <label>Número</label>
-                    <input value={numero} onChange={(e) => setNumero(e.target.value)} required />
+                    <input
+                      value={numero}
+                      onChange={(e) => setNumero(e.target.value)}
+                      required
+                    />
                   </div>
 
                   <div className="funcionarios-field">
                     <label>Complemento</label>
-                    <input value={complemento} onChange={(e) => setComplemento(e.target.value)} />
+                    <input
+                      value={complemento}
+                      onChange={(e) => setComplemento(e.target.value)}
+                      required
+                    />
                   </div>
 
                   <div className="funcionarios-field">
                     <label>Bairro</label>
-                    <input value={bairro} onChange={(e) => setBairro(e.target.value)} required />
+                    <input
+                      value={bairro}
+                      onChange={(e) => setBairro(e.target.value)}
+                      required
+                    />
                   </div>
 
                   <div className="funcionarios-field">
                     <label>Cidade</label>
-                    <input value={cidade} onChange={(e) => setCidade(e.target.value)} required />
+                    <input
+                      value={cidade}
+                      onChange={(e) => setCidade(e.target.value)}
+                      required
+                    />
                   </div>
 
                   <div className="funcionarios-field">
                     <label>UF</label>
-                    <input value={uf} onChange={(e) => setUf(e.target.value)} maxLength={2} required />
+                    <input
+                      value={uf}
+                      onChange={(e) => setUf(e.target.value.toUpperCase())}
+                      maxLength={2}
+                      required
+                    />
                   </div>
                 </>
               )}
@@ -570,7 +697,9 @@ function Pedidos() {
                     <label>Produto</label>
                     <select
                       value={item.produtoId}
-                      onChange={(e) => atualizarItem(indice, "produtoId", e.target.value)}
+                      onChange={(e) =>
+                        atualizarItem(indice, "produtoId", e.target.value)
+                      }
                       required
                     >
                       <option value="">Selecione um produto</option>
@@ -588,7 +717,9 @@ function Pedidos() {
                       type="number"
                       min="1"
                       value={item.quantidade}
-                      onChange={(e) => atualizarItem(indice, "quantidade", e.target.value)}
+                      onChange={(e) =>
+                        atualizarItem(indice, "quantidade", e.target.value)
+                      }
                       required
                     />
                   </div>
@@ -597,7 +728,9 @@ function Pedidos() {
                     <label>Personalização</label>
                     <input
                       value={item.personalizacao}
-                      onChange={(e) => atualizarItem(indice, "personalizacao", e.target.value)}
+                      onChange={(e) =>
+                        atualizarItem(indice, "personalizacao", e.target.value)
+                      }
                       maxLength={500}
                       placeholder="Opcional"
                     />
@@ -720,75 +853,175 @@ function Pedidos() {
             )}
 
             {pedidoSelecionado && (
-              <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
-                <section>
-                  <h3>Informações do cliente</h3>
-                  <p><strong>Nome:</strong> {pedidoSelecionado.nomeCliente}</p>
-                  <p><strong>Contato:</strong> {pedidoSelecionado.contatoCliente || "Não informado"}</p>
-                  <p><strong>Origem:</strong> {pedidoSelecionado.canalOrigem || "Não informado"}</p>
-                </section>
+              <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "12px",
+                    padding: "14px 16px",
+                    background: "#202027",
+                    border: "1px solid #303036",
+                    borderRadius: "10px",
+                  }}
+                >
+                  <div>
+                    <span style={{ color: "#a1a1aa", fontSize: "12px" }}>
+                      PEDIDO
+                    </span>
+                    <h2 style={{ color: "#f4f4f5", fontSize: "22px", margin: "4px 0 0" }}>
+                      #{pedidoSelecionado.id}
+                    </h2>
+                  </div>
 
-                <section>
-                  <h3>Entrega</h3>
-                  <p><strong>Data:</strong> {formatarData(pedidoSelecionado.dataEntrega)}</p>
-                  <p><strong>Tipo:</strong> {pedidoSelecionado.tipoEntrega === "ENTREGA" ? "Entrega" : "Retirada"}</p>
+                  <span
+                    className={`order-status status-${pedidoSelecionado.status?.toLowerCase()}`}
+                  >
+                    {formatarStatus(pedidoSelecionado.status)}
+                  </span>
+                </div>
+
+                <SecaoDetalhes titulo="Informações do cliente">
+                  <LinhaDetalhes
+                    titulo="Nome"
+                    valor={pedidoSelecionado.nomeCliente || "Não informado"}
+                  />
+                  <LinhaDetalhes
+                    titulo="Contato"
+                    valor={pedidoSelecionado.contatoCliente || "Não informado"}
+                  />
+                  <LinhaDetalhes
+                    titulo="Origem"
+                    valor={pedidoSelecionado.canalOrigem || "Não informado"}
+                  />
+                </SecaoDetalhes>
+
+                <SecaoDetalhes titulo="Entrega">
+                  <LinhaDetalhes
+                    titulo="Data"
+                    valor={formatarData(pedidoSelecionado.dataEntrega)}
+                  />
+                  <LinhaDetalhes
+                    titulo="Tipo"
+                    valor={pedidoSelecionado.tipoEntrega === "ENTREGA" ? "Entrega" : "Retirada"}
+                  />
 
                   {pedidoSelecionado.tipoEntrega === "ENTREGA" && (
                     <>
-                      <p><strong>CEP:</strong> {pedidoSelecionado.endereco?.cep || "Não informado"}</p>
-                      <p>
-                        <strong>Endereço:</strong>{" "}
-                        {[
-                          pedidoSelecionado.endereco?.rua,
-                          pedidoSelecionado.endereco?.numero,
-                          pedidoSelecionado.endereco?.complemento,
-                          pedidoSelecionado.endereco?.bairro,
-                          pedidoSelecionado.endereco?.cidade,
-                          pedidoSelecionado.endereco?.uf,
-                        ].filter(Boolean).join(", ") || "Não informado"}
-                      </p>
+                      <LinhaDetalhes
+                        titulo="CEP"
+                        valor={pedidoSelecionado.endereco?.cep || "Não informado"}
+                      />
+                      <LinhaDetalhes
+                        titulo="Endereço"
+                        valor={
+                          [
+                            pedidoSelecionado.endereco?.rua,
+                            pedidoSelecionado.endereco?.numero,
+                            pedidoSelecionado.endereco?.complemento,
+                            pedidoSelecionado.endereco?.bairro,
+                            pedidoSelecionado.endereco?.cidade,
+                            pedidoSelecionado.endereco?.uf,
+                          ].filter(Boolean).join(", ") || "Não informado"
+                        }
+                      />
                     </>
                   )}
-                </section>
+                </SecaoDetalhes>
 
-                <section>
-                  <h3>Produtos</h3>
+                <SecaoDetalhes titulo="Produtos">
                   {pedidoSelecionado.itens?.length ? (
-                    pedidoSelecionado.itens.map((item) => (
-                      <div
-                        key={item.id}
-                        style={{
-                          padding: "12px",
-                          marginTop: "8px",
-                          border: "1px solid #303036",
-                          borderRadius: "8px",
-                        }}
-                      >
-                        <p><strong>{item.produtoNome}</strong></p>
-                        <p>Quantidade: {item.quantidade}</p>
-                        <p>Valor unitário: {formatarMoeda(item.valorUnitario)}</p>
-                        <p>Subtotal: {formatarMoeda(item.subtotal)}</p>
-                        <p>Personalização: {item.personalizacao || "Nenhuma"}</p>
-                      </div>
-                    ))
+                    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+                      {pedidoSelecionado.itens.map((item) => (
+                        <div
+                          key={item.id}
+                          style={{
+                            padding: "12px",
+                            background: "#18181e",
+                            border: "1px solid #303036",
+                            borderRadius: "8px",
+                          }}
+                        >
+                          <strong style={{ color: "#f4f4f5", fontSize: "14px" }}>
+                            {item.produtoNome}
+                          </strong>
+
+                          <div style={{ marginTop: "8px" }}>
+                            <LinhaDetalhes
+                              titulo="Quantidade"
+                              valor={item.quantidade}
+                            />
+                            <LinhaDetalhes
+                              titulo="Valor unitário"
+                              valor={formatarMoeda(item.valorUnitario)}
+                            />
+                            <LinhaDetalhes
+                              titulo="Subtotal"
+                              valor={formatarMoeda(item.subtotal)}
+                            />
+                            <LinhaDetalhes
+                              titulo="Personalização"
+                              valor={item.personalizacao || "Nenhuma"}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   ) : (
-                    <p>Nenhum produto informado.</p>
+                    <p style={{ color: "#a1a1aa", fontSize: "13px" }}>
+                      Nenhum produto informado.
+                    </p>
                   )}
-                </section>
+                </SecaoDetalhes>
 
-                <section>
-                  <h3>Financeiro</h3>
-                  <p><strong>Valor total:</strong> {formatarMoeda(pedidoSelecionado.valorTotal)}</p>
-                  <p><strong>Total pago:</strong> {formatarMoeda(pedidoSelecionado.totalPago)}</p>
-                  <p><strong>Saldo restante:</strong> {formatarMoeda(pedidoSelecionado.saldo)}</p>
-                </section>
+                <SecaoDetalhes titulo="Financeiro">
+                  <LinhaDetalhes
+                    titulo="Valor total"
+                    valor={formatarMoeda(pedidoSelecionado.valorTotal)}
+                  />
+                  <LinhaDetalhes
+                    titulo="Total pago"
+                    valor={formatarMoeda(pedidoSelecionado.totalPago)}
+                  />
 
-                <section>
-                  <h3>Outras informações</h3>
-                  <p><strong>Status:</strong> {formatarStatus(pedidoSelecionado.status)}</p>
-                  <p><strong>Registrado por:</strong> {pedidoSelecionado.registradoPor || "Não informado"}</p>
-                  <p><strong>Observações:</strong> {pedidoSelecionado.observacoes || "Nenhuma observação."}</p>
-                </section>
+                  <div
+                    style={{
+                      marginTop: "12px",
+                      padding: "12px",
+                      background: "#18181e",
+                      borderRadius: "8px",
+                    }}
+                  >
+                    <LinhaDetalhes
+                      titulo="Saldo restante"
+                      valor={formatarMoeda(pedidoSelecionado.saldo)}
+                    />
+                  </div>
+                </SecaoDetalhes>
+
+                <SecaoDetalhes titulo="Outras informações">
+                  <LinhaDetalhes
+                    titulo="Registrado por"
+                    valor={pedidoSelecionado.registradoPor || "Não informado"}
+                  />
+
+                  <div style={{ marginTop: "12px" }}>
+                    <span style={{ color: "#a1a1aa", fontSize: "12px" }}>
+                      Observações
+                    </span>
+                    <p
+                      style={{
+                        color: "#f4f4f5",
+                        fontSize: "13px",
+                        margin: "6px 0 0",
+                        lineHeight: 1.5,
+                      }}
+                    >
+                      {pedidoSelecionado.observacoes || "Nenhuma observação."}
+                    </p>
+                  </div>
+                </SecaoDetalhes>
               </div>
             )}
           </div>

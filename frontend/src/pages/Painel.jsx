@@ -1,7 +1,6 @@
-
 import { useEffect, useState } from "react";
-import { CalendarDays, ClipboardList, Plus } from "lucide-react";
 import { buscarPainel } from "../services/painelService";
+import { CalendarDays, ClipboardList } from "lucide-react";
 
 function formatarData(data) {
   if (!data) return "Sem data";
@@ -59,10 +58,6 @@ function Painel() {
           <p>Acompanhe a situação dos pedidos e da produção.</p>
         </div>
 
-        <button className="primary-button" type="button">
-          <Plus size={18} />
-          Novo pedido
-        </button>
       </div>
 
       {carregando && <p>Carregando dados do painel...</p>}

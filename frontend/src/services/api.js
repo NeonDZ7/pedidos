@@ -1,12 +1,32 @@
 
 const API_URL = "http://localhost:8080";
 
+async function extrairMensagemErro(response) {
+  const mensagem = await response.text();
+
+  if (!mensagem) {
+    return `Erro na API: ${response.status}`;
+  }
+
+  try {
+    const erro = JSON.parse(mensagem);
+
+    return (
+      erro.detail ||
+      erro.message ||
+      erro.title ||
+      `Erro na API: ${response.status}`
+    );
+  } catch {
+    return mensagem;
+  }
+}
+
 export async function apiGet(endpoint) {
   const response = await fetch(`${API_URL}${endpoint}`);
 
   if (!response.ok) {
-    const mensagem = await response.text();
-    throw new Error(mensagem || `Erro na API: ${response.status}`);
+    throw new Error(await extrairMensagemErro(response));
   }
 
   return response.json();
@@ -23,8 +43,7 @@ export async function apiPost(endpoint, dados, headers = {}) {
   });
 
   if (!response.ok) {
-    const mensagem = await response.text();
-    throw new Error(mensagem || `Erro na API: ${response.status}`);
+    throw new Error(await extrairMensagemErro(response));
   }
 
   return response.status === 204 ? null : response.json();
@@ -41,8 +60,7 @@ export async function apiPut(endpoint, dados, headers = {}) {
   });
 
   if (!response.ok) {
-    const mensagem = await response.text();
-    throw new Error(mensagem || `Erro na API: ${response.status}`);
+    throw new Error(await extrairMensagemErro(response));
   }
 
   return response.status === 204 ? null : response.json();
@@ -55,8 +73,7 @@ export async function apiDelete(endpoint, headers = {}) {
   });
 
   if (!response.ok) {
-    const mensagem = await response.text();
-    throw new Error(mensagem || `Erro na API: ${response.status}`);
+    throw new Error(await extrairMensagemErro(response));
   }
 
   return null;
