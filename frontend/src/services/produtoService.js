@@ -1,7 +1,13 @@
+
 import { apiGet, apiPost, apiPut } from "./api";
 
-export function buscarProdutos(somenteAtivos = false) {
-  return apiGet(`/produtos?somenteAtivos=${somenteAtivos}`);
+export function buscarProdutos(somenteAtivos) {
+  const filtro =
+    somenteAtivos === undefined
+      ? ""
+      : `?somenteAtivos=${somenteAtivos}`;
+
+  return apiGet(`/produtos${filtro}`);
 }
 
 export function buscarProdutoPorId(id) {

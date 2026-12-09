@@ -1,3 +1,4 @@
+
 package br.com.encomendas.pedidos.repository;
 
 import java.util.List;
@@ -11,6 +12,8 @@ public interface ProdutoRepository extends JpaRepository<Produto, Long> {
     List<Produto> findAllByOrderByNomeAsc();
 
     List<Produto> findByAtivoTrueOrderByNomeAsc();
+
+    List<Produto> findByAtivoFalseOrderByNomeAsc();
 
     boolean existsByNomeIgnoreCase(String nome);
 

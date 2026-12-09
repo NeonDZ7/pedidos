@@ -1,3 +1,4 @@
+
 package br.com.encomendas.pedidos.service;
 
 import java.util.List;
@@ -20,10 +21,17 @@ public class ProdutoService {
     private final ProdutoRepository produtoRepository;
 
     @Transactional(readOnly = true)
-    public List<ProdutoResponse> listar(boolean somenteAtivos) {
-        List<Produto> produtos = somenteAtivos
-                ? produtoRepository.findByAtivoTrueOrderByNomeAsc()
-                : produtoRepository.findAllByOrderByNomeAsc();
+    public List<ProdutoResponse> listar(Boolean somenteAtivos) {
+        List<Produto> produtos;
+
+        if (somenteAtivos == null) {
+            produtos = produtoRepository.findAllByOrderByNomeAsc();
+        } else if (somenteAtivos) {
+            produtos = produtoRepository.findByAtivoTrueOrderByNomeAsc();
+        } else {
+            produtos = produtoRepository.findByAtivoFalseOrderByNomeAsc();
+        }
+
         return produtos.stream().map(ProdutoResponse::de).toList();
     }
 
@@ -35,13 +43,16 @@ public class ProdutoService {
     @Transactional
     public ProdutoResponse criar(ProdutoRequest request) {
         String nome = request.nome().trim();
+
         if (produtoRepository.existsByNomeIgnoreCase(nome)) {
             throw new RegraNegocioException("Já existe um produto com o nome '" + nome + "'.");
         }
+
         Produto produto = new Produto();
         produto.setNome(nome);
         produto.setPrecoBase(request.precoBase());
         produto.setAtivo(request.ativo() == null || request.ativo());
+
         return ProdutoResponse.de(produtoRepository.save(produto));
     }
 
@@ -49,14 +60,18 @@ public class ProdutoService {
     public ProdutoResponse atualizar(Long id, ProdutoRequest request) {
         Produto produto = buscarEntidade(id);
         String nome = request.nome().trim();
+
         if (produtoRepository.existsByNomeIgnoreCaseAndIdNot(nome, id)) {
             throw new RegraNegocioException("Já existe outro produto com o nome '" + nome + "'.");
         }
+
         produto.setNome(nome);
         produto.setPrecoBase(request.precoBase());
+
         if (request.ativo() != null) {
             produto.setAtivo(request.ativo());
         }
+
         return ProdutoResponse.de(produto);
     }
 

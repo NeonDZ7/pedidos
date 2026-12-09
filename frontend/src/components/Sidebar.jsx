@@ -36,7 +36,7 @@ function Sidebar({ menuItems }) {
         <div className="user-avatar">A</div>
 
         <div className="user-info">
-          <strong>Administrador</strong>
+          <strong>Roberto Ferreira</strong>
           <span>Proprietário</span>
         </div>
 

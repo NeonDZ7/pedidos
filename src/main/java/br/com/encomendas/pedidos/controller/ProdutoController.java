@@ -1,3 +1,4 @@
+
 package br.com.encomendas.pedidos.controller;
 
 import java.util.List;
@@ -27,7 +28,8 @@ public class ProdutoController {
     private final ProdutoService produtoService;
 
     @GetMapping
-    public List<ProdutoResponse> listar(@RequestParam(defaultValue = "false") boolean somenteAtivos) {
+    public List<ProdutoResponse> listar(
+            @RequestParam(required = false) Boolean somenteAtivos) {
         return produtoService.listar(somenteAtivos);
     }
 
