@@ -1,11 +1,24 @@
 
 import { useEffect, useState } from "react";
-import { ClipboardList, Plus, Search } from "lucide-react";
-import { buscarPedidos } from "../services/pedidoService";
+import {
+  ClipboardList,
+  Plus,
+  Search,
+  X,
+  Trash2,
+  Eye,
+} from "lucide-react";
+
+import {
+  buscarPedidos,
+  buscarPedidoPorId,
+  criarPedido,
+} from "../services/pedidoService";
+import { buscarFuncionarios } from "../services/funcionarioService";
+import { buscarProdutos } from "../services/produtoService";
 
 function formatarData(data) {
   if (!data) return "Sem data";
-
   return new Date(`${data}T00:00:00`).toLocaleDateString("pt-BR");
 }
 
@@ -30,6 +43,15 @@ function formatarStatus(status) {
   return nomes[status] || status;
 }
 
+function dataAtual() {
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
+}
+
 function Pedidos() {
   const [pedidos, setPedidos] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -37,20 +59,200 @@ function Pedidos() {
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState("");
 
-  useEffect(() => {
-    async function carregarPedidos() {
-      try {
-        const dados = await buscarPedidos();
-        setPedidos(dados);
-      } catch (error) {
-        setErro(error.message);
-      } finally {
-        setCarregando(false);
-      }
-    }
+  const [modalAberto, setModalAberto] = useState(false);
+  const [funcionarios, setFuncionarios] = useState([]);
+  const [produtos, setProdutos] = useState([]);
+  const [salvando, setSalvando] = useState(false);
+  const [erroFormulario, setErroFormulario] = useState("");
 
+  const [pedidoSelecionado, setPedidoSelecionado] = useState(null);
+  const [carregandoDetalhes, setCarregandoDetalhes] = useState(false);
+  const [erroDetalhes, setErroDetalhes] = useState("");
+
+  const [nomeCliente, setNomeCliente] = useState("");
+  const [contatoCliente, setContatoCliente] = useState("");
+  const [canalOrigem, setCanalOrigem] = useState("WHATSAPP");
+  const [dataEntrega, setDataEntrega] = useState(dataAtual());
+  const [tipoEntrega, setTipoEntrega] = useState("RETIRADA");
+  const [funcionarioId, setFuncionarioId] = useState("");
+
+  const [cep, setCep] = useState("");
+  const [rua, setRua] = useState("");
+  const [numero, setNumero] = useState("");
+  const [complemento, setComplemento] = useState("");
+  const [bairro, setBairro] = useState("");
+  const [cidade, setCidade] = useState("");
+  const [uf, setUf] = useState("");
+  const [observacoes, setObservacoes] = useState("");
+
+  const [itens, setItens] = useState([
+    { produtoId: "", quantidade: 1, personalizacao: "" },
+  ]);
+
+  async function carregarPedidos() {
+    try {
+      setCarregando(true);
+      setErro("");
+
+      const dados = await buscarPedidos();
+      setPedidos(dados);
+    } catch (error) {
+      setErro(error.message);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  useEffect(() => {
     carregarPedidos();
   }, []);
+
+  async function visualizarPedido(id) {
+    setPedidoSelecionado(null);
+    setErroDetalhes("");
+    setCarregandoDetalhes(true);
+
+    try {
+      const dados = await buscarPedidoPorId(id);
+      setPedidoSelecionado(dados);
+    } catch (error) {
+      setErroDetalhes(error.message);
+    } finally {
+      setCarregandoDetalhes(false);
+    }
+  }
+
+  async function abrirModal() {
+    setErroFormulario("");
+    setModalAberto(true);
+
+    try {
+      const [listaFuncionarios, listaProdutos] = await Promise.all([
+        buscarFuncionarios(),
+        buscarProdutos(true),
+      ]);
+
+      setFuncionarios(listaFuncionarios);
+      setProdutos(listaProdutos);
+    } catch (error) {
+      setErroFormulario(
+        `Não foi possível carregar funcionários e produtos: ${error.message}`
+      );
+    }
+  }
+
+  function fecharModal() {
+    if (salvando) return;
+
+    setModalAberto(false);
+    setErroFormulario("");
+  }
+
+  function adicionarItem() {
+    setItens([
+      ...itens,
+      { produtoId: "", quantidade: 1, personalizacao: "" },
+    ]);
+  }
+
+  function removerItem(indice) {
+    if (itens.length === 1) return;
+    setItens(itens.filter((_, index) => index !== indice));
+  }
+
+  function atualizarItem(indice, campo, valor) {
+    setItens(
+      itens.map((item, index) =>
+        index === indice ? { ...item, [campo]: valor } : item
+      )
+    );
+  }
+
+  async function cadastrarPedido(event) {
+    event.preventDefault();
+
+    if (!funcionarioId) {
+      setErroFormulario("Selecione o funcionário responsável pelo cadastro.");
+      return;
+    }
+
+    if (itens.some((item) => !item.produtoId || item.quantidade < 1)) {
+      setErroFormulario(
+        "Selecione um produto e informe uma quantidade válida para cada item."
+      );
+      return;
+    }
+
+    if (
+      tipoEntrega === "ENTREGA" &&
+      (!rua.trim() ||
+        !numero.trim() ||
+        !bairro.trim() ||
+        !cidade.trim() ||
+        !uf.trim())
+    ) {
+      setErroFormulario(
+        "Preencha os campos obrigatórios do endereço de entrega."
+      );
+      return;
+    }
+
+    const dados = {
+      nomeCliente: nomeCliente.trim(),
+      contatoCliente: contatoCliente.trim(),
+      canalOrigem,
+      dataEntrega,
+      tipoEntrega,
+      endereco:
+        tipoEntrega === "ENTREGA"
+          ? {
+              cep: cep.trim() || null,
+              rua: rua.trim(),
+              numero: numero.trim(),
+              complemento: complemento.trim(),
+              bairro: bairro.trim(),
+              cidade: cidade.trim(),
+              uf: uf.trim().toUpperCase(),
+            }
+          : null,
+      observacoes: observacoes.trim(),
+      itens: itens.map((item) => ({
+        produtoId: Number(item.produtoId),
+        quantidade: Number(item.quantidade),
+        personalizacao: item.personalizacao.trim(),
+      })),
+    };
+
+    try {
+      setSalvando(true);
+      setErroFormulario("");
+
+      await criarPedido(dados, funcionarioId);
+
+      setModalAberto(false);
+      setNomeCliente("");
+      setContatoCliente("");
+      setCanalOrigem("WHATSAPP");
+      setDataEntrega(dataAtual());
+      setTipoEntrega("RETIRADA");
+      setFuncionarioId("");
+      setCep("");
+      setRua("");
+      setNumero("");
+      setComplemento("");
+      setBairro("");
+      setCidade("");
+      setUf("");
+      setObservacoes("");
+      setItens([{ produtoId: "", quantidade: 1, personalizacao: "" }]);
+
+      await carregarPedidos();
+    } catch (error) {
+      setErroFormulario(error.message);
+    } finally {
+      setSalvando(false);
+    }
+  }
 
   const pedidosFiltrados = pedidos.filter((pedido) => {
     const termo = busca.toLowerCase();
@@ -74,7 +276,7 @@ function Pedidos() {
           <p>Consulte e acompanhe todos os pedidos cadastrados.</p>
         </div>
 
-        <button className="primary-button" type="button">
+        <button className="primary-button" type="button" onClick={abrirModal}>
           <Plus size={18} />
           Novo pedido
         </button>
@@ -83,7 +285,6 @@ function Pedidos() {
       <div className="orders-toolbar">
         <div className="orders-search">
           <Search size={18} />
-
           <input
             type="text"
             placeholder="Buscar por cliente ou número do pedido..."
@@ -132,9 +333,7 @@ function Pedidos() {
             <div className="orders-empty">
               <ClipboardList size={30} />
               <h3>Nenhum pedido encontrado</h3>
-              <p>
-                Tente alterar a pesquisa ou selecionar outro status.
-              </p>
+              <p>Tente alterar a pesquisa ou selecionar outro status.</p>
             </div>
           ) : (
             <div className="orders-table-scroll">
@@ -147,6 +346,7 @@ function Pedidos() {
                     <th>Entrega</th>
                     <th>Valor total</th>
                     <th>Saldo</th>
+                    <th>Visualizar</th>
                   </tr>
                 </thead>
 
@@ -157,7 +357,6 @@ function Pedidos() {
 
                       <td>
                         <strong>{pedido.nomeCliente}</strong>
-
                         {pedido.temAlteracaoPendente && (
                           <small className="order-warning">
                             Alteração pendente
@@ -180,12 +379,419 @@ function Pedidos() {
                       <td>{formatarData(pedido.dataEntrega)}</td>
                       <td>{formatarMoeda(pedido.valorTotal)}</td>
                       <td>{formatarMoeda(pedido.saldo)}</td>
+
+                      <td>
+                        <button
+                          type="button"
+                          className="funcionarios-cancel"
+                          onClick={() => visualizarPedido(pedido.id)}
+                          style={{
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                          }}
+                        >
+                          <Eye size={16} />
+                          Visualizar
+                        </button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
+        </div>
+      )}
+
+      {modalAberto && (
+        <div
+          className="funcionarios-modal-overlay"
+          onClick={fecharModal}
+        >
+          <div
+            className="funcionarios-modal"
+            style={{
+              maxWidth: "650px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="funcionarios-modal-header">
+              <div>
+                <span className="eyebrow">GESTÃO DE ENCOMENDAS</span>
+                <h2>Novo pedido</h2>
+                <p>Preencha os dados para registrar uma nova encomenda.</p>
+              </div>
+
+              <button
+                className="funcionarios-close"
+                type="button"
+                onClick={fecharModal}
+                disabled={salvando}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={cadastrarPedido}>
+              <div className="funcionarios-field">
+                <label>Nome do cliente</label>
+                <input
+                  value={nomeCliente}
+                  onChange={(e) => setNomeCliente(e.target.value)}
+                  maxLength={120}
+                  required
+                />
+              </div>
+
+              <div className="funcionarios-field">
+                <label>Contato do cliente</label>
+                <input
+                  value={contatoCliente}
+                  onChange={(e) => setContatoCliente(e.target.value)}
+                  maxLength={40}
+                  placeholder="Telefone ou outro contato"
+                  required
+                />
+              </div>
+
+              <div className="funcionarios-field">
+                <label>Canal de origem</label>
+                <select
+                  value={canalOrigem}
+                  onChange={(e) => setCanalOrigem(e.target.value)}
+                >
+                  <option value="WHATSAPP">WhatsApp</option>
+                  <option value="INSTAGRAM">Instagram</option>
+                  <option value="PRESENCIAL">Presencial</option>
+                </select>
+              </div>
+
+              <div className="funcionarios-field">
+                <label>Data de entrega</label>
+                <input
+                  type="date"
+                  value={dataEntrega}
+                  onChange={(e) => setDataEntrega(e.target.value)}
+                  min={dataAtual()}
+                  required
+                />
+              </div>
+
+              <div className="funcionarios-field">
+                <label>Tipo de entrega</label>
+                <select
+                  value={tipoEntrega}
+                  onChange={(e) => setTipoEntrega(e.target.value)}
+                >
+                  <option value="RETIRADA">Retirada</option>
+                  <option value="ENTREGA">Entrega</option>
+                </select>
+              </div>
+
+              {tipoEntrega === "ENTREGA" && (
+                <>
+                  <h3 style={{ color: "#f4f4f4", fontSize: "13px", marginTop: "8px" }}>
+                    Endereço de entrega
+                  </h3>
+
+                  <div className="funcionarios-field">
+                    <label>CEP</label>
+                    <input value={cep} onChange={(e) => setCep(e.target.value)} maxLength={9} />
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Rua</label>
+                    <input value={rua} onChange={(e) => setRua(e.target.value)} required />
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Número</label>
+                    <input value={numero} onChange={(e) => setNumero(e.target.value)} required />
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Complemento</label>
+                    <input value={complemento} onChange={(e) => setComplemento(e.target.value)} />
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Bairro</label>
+                    <input value={bairro} onChange={(e) => setBairro(e.target.value)} required />
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Cidade</label>
+                    <input value={cidade} onChange={(e) => setCidade(e.target.value)} required />
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>UF</label>
+                    <input value={uf} onChange={(e) => setUf(e.target.value)} maxLength={2} required />
+                  </div>
+                </>
+              )}
+
+              <h3 style={{ color: "#f4f4f4", fontSize: "13px", marginTop: "8px" }}>
+                Produtos do pedido
+              </h3>
+
+              {itens.map((item, indice) => (
+                <div
+                  key={indice}
+                  style={{
+                    padding: "14px",
+                    border: "1px solid #303036",
+                    borderRadius: "8px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <strong style={{ color: "#d4d4d8", fontSize: "12px" }}>
+                      Item {indice + 1}
+                    </strong>
+
+                    <button
+                      type="button"
+                      className="funcionarios-close"
+                      onClick={() => removerItem(indice)}
+                      disabled={itens.length === 1}
+                      title="Remover item"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Produto</label>
+                    <select
+                      value={item.produtoId}
+                      onChange={(e) => atualizarItem(indice, "produtoId", e.target.value)}
+                      required
+                    >
+                      <option value="">Selecione um produto</option>
+                      {produtos.map((produto) => (
+                        <option key={produto.id} value={produto.id}>
+                          {produto.nome} - {formatarMoeda(produto.precoBase)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Quantidade</label>
+                    <input
+                      type="number"
+                      min="1"
+                      value={item.quantidade}
+                      onChange={(e) => atualizarItem(indice, "quantidade", e.target.value)}
+                      required
+                    />
+                  </div>
+
+                  <div className="funcionarios-field">
+                    <label>Personalização</label>
+                    <input
+                      value={item.personalizacao}
+                      onChange={(e) => atualizarItem(indice, "personalizacao", e.target.value)}
+                      maxLength={500}
+                      placeholder="Opcional"
+                    />
+                  </div>
+                </div>
+              ))}
+
+              <button
+                type="button"
+                className="funcionarios-cancel"
+                onClick={adicionarItem}
+              >
+                <Plus size={15} />
+                Adicionar outro produto
+              </button>
+
+              <div className="funcionarios-field">
+                <label>Observações</label>
+                <input
+                  value={observacoes}
+                  onChange={(e) => setObservacoes(e.target.value)}
+                  maxLength={500}
+                  placeholder="Informações adicionais (opcional)"
+                />
+              </div>
+
+              <div className="funcionarios-field">
+                <label>Funcionário responsável pelo cadastro</label>
+                <select
+                  value={funcionarioId}
+                  onChange={(e) => setFuncionarioId(e.target.value)}
+                  required
+                >
+                  <option value="">Selecione um funcionário</option>
+                  {funcionarios.map((funcionario) => (
+                    <option key={funcionario.id} value={funcionario.id}>
+                      {funcionario.nome} - {funcionario.funcao}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {erroFormulario && (
+                <div className="funcionarios-form-error">
+                  {erroFormulario}
+                </div>
+              )}
+
+              <div className="funcionarios-modal-actions">
+                <button
+                  type="button"
+                  className="funcionarios-cancel"
+                  onClick={fecharModal}
+                  disabled={salvando}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={salvando}
+                >
+                  <Plus size={16} />
+                  {salvando ? "Cadastrando..." : "Cadastrar pedido"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {(pedidoSelecionado || carregandoDetalhes || erroDetalhes) && (
+        <div
+          className="funcionarios-modal-overlay"
+          onClick={() => {
+            setPedidoSelecionado(null);
+            setErroDetalhes("");
+          }}
+        >
+          <div
+            className="funcionarios-modal"
+            style={{
+              maxWidth: "700px",
+              maxHeight: "90vh",
+              overflowY: "auto",
+            }}
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="funcionarios-modal-header">
+              <div>
+                <span className="eyebrow">DETALHES DA ENCOMENDA</span>
+                <h2>
+                  {pedidoSelecionado
+                    ? `Pedido #${pedidoSelecionado.id}`
+                    : "Visualizar pedido"}
+                </h2>
+              </div>
+
+              <button
+                className="funcionarios-close"
+                type="button"
+                onClick={() => {
+                  setPedidoSelecionado(null);
+                  setErroDetalhes("");
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {carregandoDetalhes && (
+              <div className="orders-message">Carregando detalhes...</div>
+            )}
+
+            {erroDetalhes && (
+              <div className="funcionarios-form-error">
+                Não foi possível carregar o pedido: {erroDetalhes}
+              </div>
+            )}
+
+            {pedidoSelecionado && (
+              <div style={{ display: "flex", flexDirection: "column", gap: "18px" }}>
+                <section>
+                  <h3>Informações do cliente</h3>
+                  <p><strong>Nome:</strong> {pedidoSelecionado.nomeCliente}</p>
+                  <p><strong>Contato:</strong> {pedidoSelecionado.contatoCliente || "Não informado"}</p>
+                  <p><strong>Origem:</strong> {pedidoSelecionado.canalOrigem || "Não informado"}</p>
+                </section>
+
+                <section>
+                  <h3>Entrega</h3>
+                  <p><strong>Data:</strong> {formatarData(pedidoSelecionado.dataEntrega)}</p>
+                  <p><strong>Tipo:</strong> {pedidoSelecionado.tipoEntrega === "ENTREGA" ? "Entrega" : "Retirada"}</p>
+
+                  {pedidoSelecionado.tipoEntrega === "ENTREGA" && (
+                    <>
+                      <p><strong>CEP:</strong> {pedidoSelecionado.endereco?.cep || "Não informado"}</p>
+                      <p>
+                        <strong>Endereço:</strong>{" "}
+                        {[
+                          pedidoSelecionado.endereco?.rua,
+                          pedidoSelecionado.endereco?.numero,
+                          pedidoSelecionado.endereco?.complemento,
+                          pedidoSelecionado.endereco?.bairro,
+                          pedidoSelecionado.endereco?.cidade,
+                          pedidoSelecionado.endereco?.uf,
+                        ].filter(Boolean).join(", ") || "Não informado"}
+                      </p>
+                    </>
+                  )}
+                </section>
+
+                <section>
+                  <h3>Produtos</h3>
+                  {pedidoSelecionado.itens?.length ? (
+                    pedidoSelecionado.itens.map((item) => (
+                      <div
+                        key={item.id}
+                        style={{
+                          padding: "12px",
+                          marginTop: "8px",
+                          border: "1px solid #303036",
+                          borderRadius: "8px",
+                        }}
+                      >
+                        <p><strong>{item.produtoNome}</strong></p>
+                        <p>Quantidade: {item.quantidade}</p>
+                        <p>Valor unitário: {formatarMoeda(item.valorUnitario)}</p>
+                        <p>Subtotal: {formatarMoeda(item.subtotal)}</p>
+                        <p>Personalização: {item.personalizacao || "Nenhuma"}</p>
+                      </div>
+                    ))
+                  ) : (
+                    <p>Nenhum produto informado.</p>
+                  )}
+                </section>
+
+                <section>
+                  <h3>Financeiro</h3>
+                  <p><strong>Valor total:</strong> {formatarMoeda(pedidoSelecionado.valorTotal)}</p>
+                  <p><strong>Total pago:</strong> {formatarMoeda(pedidoSelecionado.totalPago)}</p>
+                  <p><strong>Saldo restante:</strong> {formatarMoeda(pedidoSelecionado.saldo)}</p>
+                </section>
+
+                <section>
+                  <h3>Outras informações</h3>
+                  <p><strong>Status:</strong> {formatarStatus(pedidoSelecionado.status)}</p>
+                  <p><strong>Registrado por:</strong> {pedidoSelecionado.registradoPor || "Não informado"}</p>
+                  <p><strong>Observações:</strong> {pedidoSelecionado.observacoes || "Nenhuma observação."}</p>
+                </section>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </>
